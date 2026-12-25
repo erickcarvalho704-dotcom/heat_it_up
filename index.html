@@ -1,897 +1,620 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#D9381E">
-    <link rel="apple-touch-icon" href="icon-192.png">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#D9381E">
-    <meta name="description" content="Heat It Up! - Calculadora física de tempo e temperatura ideal para reaquecer alimentos sem queimar por fora e sem deixar gelado por dentro.">
-    <title>Heat It Up! — Aqueça no ponto exato</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Fonte Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <!-- Tone.js para alerta sonoro do timer sem URLs externas -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            DEFAULT: '#D9381E',
-                            light: '#E53935',
-                            dark: '#B52B15',
-                            bg: '#FFF9F5',
-                        },
-                        amberPhase: '#F59E0B',
-                        successGreen: '#16A34A',
-                        charcoal: '#222222',
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        /* Estilo customizado para sliders amigáveis ao toque */
-        input[type="range"] {
-            -webkit-appearance: none;
-            appearance: none;
-            height: 12px;
-            border-radius: 9999px;
-            outline: none;
-        }
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            background: #D9381E;
-            border: 4px solid #FFFFFF;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.28);
-            cursor: pointer;
-            transition: transform 0.15s ease;
-        }
-        input[type="range"]::-webkit-slider-thumb:active {
-            transform: scale(1.12);
-        }
-        input[type="range"]::-moz-range-thumb {
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            background: #D9381E;
-            border: 4px solid #FFFFFF;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.28);
-            cursor: pointer;
-        }
-        /* Gradiente térmico para o slider de temperatura inicial */
-        #tempSlider {
-            background: linear-gradient(90deg, #3B82F6 0%, #60A5FA 30%, #FBBF24 65%, #EF4444 100%);
-        }
-        #heightSlider {
-            background: #E5E7EB;
-        }
-        .card-active {
-            border-color: #D9381E !important;
-            background-color: #FEF2F0 !important;
-            box-shadow: 0 4px 12px rgba(217, 56, 30, 0.15);
-        }
-        .fade-in {
-            animation: fadeIn 0.35s ease-out forwards;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(12px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        /* Animação suave para alerta de troca de fase */
-        .pulse-amber {
-            animation: pulseAmber 1.5s infinite;
-        }
-        @keyframes pulseAmber {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); }
-            50% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heat It Up! — Calculadora Térmica</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#D9381E" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <style>
+    :root {
+      --red: #D9381E;
+      --red-dark: #B52B14;
+      --bg: #FFF9F5;
+      --card: #FFFFFF;
+      --text: #222222;
+      --muted: #666666;
+      --border: #EEDFD6;
+      --amber: #F59E0B;
+      --green: #16A34A;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 48px;
+    }
+
+    header {
+      background: var(--red);
+      color: #FFFFFF;
+      padding: 20px 16px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(217, 56, 30, 0.25);
+    }
+
+    header h1 {
+      font-size: 1.9rem;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      font-size: 0.95rem;
+      opacity: 0.92;
+      margin-top: 4px;
+    }
+
+    main {
+      max-width: 520px;
+      margin: 18px auto 0;
+      padding: 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+    }
+
+    label.section-title {
+      display: block;
+      font-weight: 700;
+      font-size: 0.98rem;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .option-btn {
+      padding: 12px 8px;
+      border: 2px solid var(--border);
+      background: #FFFFFF;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .option-btn.active {
+      border-color: var(--red);
+      background: #FFF1EE;
+      color: var(--red-dark);
+    }
+
+    select, input[type="number"] {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      font-size: 1rem;
+      background: #FFFFFF;
+      color: var(--text);
+    }
+
+    .slider-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--red);
+      height: 28px;
+      cursor: pointer;
+    }
+
+    .slider-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .dims-custom {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .dims-custom span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 14px;
+      background: var(--red);
+      color: #FFFFFF;
+      font-size: 1.15rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(217, 56, 30, 0.3);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.99);
+    }
+
+    #resultado {
+      display: none;
+    }
+
+    .result-big {
+      text-align: center;
+      padding: 12px 0;
+    }
+
+    .result-big .time {
+      font-size: 2.8rem;
+      font-weight: 800;
+      color: var(--red);
+      line-height: 1.1;
+    }
+
+    .result-big .temp {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 4px;
+    }
+
+    .phases {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .phase-box {
+      padding: 12px;
+      border-radius: 12px;
+      background: #FFF7ED;
+      border-left: 5px solid var(--amber);
+      font-size: 0.95rem;
+      line-height: 1.4;
+    }
+
+    .phase-box.phase-2 {
+      background: #FFF1EE;
+      border-left-color: var(--red);
+    }
+
+    .timer-box {
+      margin-top: 14px;
+      text-align: center;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    #timer-display {
+      font-size: 2.2rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 10px;
+    }
+
+    .feedback-box {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .feedback-box p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .fb-btn {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: #FFFFFF;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .fb-btn.good {
+      border-color: var(--green);
+      color: var(--green);
+      background: #F0FDF4;
+    }
+
+    #cal-status {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+  </style>
 </head>
-<body class="bg-brand-bg text-charcoal font-sans antialiased min-h-screen flex flex-col selection:bg-brand selection:text-white">
+<body>
+  <header>
+    <h1>Heat It Up!</h1>
+    <p>Tempo e temperatura exatos sem queimar</p>
+  </header>
 
-    <!-- Cabeçalho Principal -->
-    <header class="bg-gradient-to-r from-brand to-brand-light text-white shadow-lg sticky top-0 z-30">
-        <div class="max-w-lg mx-auto px-4 py-4 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <!-- Ícone SVG de Chama + Termômetro -->
-                <div class="bg-white/20 p-2.5 rounded-2xl backdrop-blur-sm border border-white/25">
-                    <svg class="w-8 h-8 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 2c.5 3.5-1.5 5.5-1.5 8a3.5 3.5 0 0 0 7 0c0-1.5-.5-2.5-1-3.5 2 1.5 3.5 4 3.5 7A8 8 0 0 1 4 13.5c0-4 2.5-7 5-9.5 0 2 1 3 1 3s.5-2.5 2-5z"/>
-                        <circle cx="12" cy="16" r="1.5" fill="currentColor"/>
-                    </svg>
-                </div>
-                <div>
-                    <h1 class="text-2xl font-black tracking-tight leading-none">Heat It Up!</h1>
-                    <p class="text-sm font-medium text-white/90 mt-0.5">Aqueça no ponto exato</p>
-                </div>
-            </div>
-            <!-- Badge discreto da calibração atual -->
-            <div id="headerCalBadge" class="bg-black/20 px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur-sm">
-                Forno: <span id="headerCalVal">1.00</span>x
-            </div>
+  <main>
+    <section class="card">
+      <label class="section-title">1. O que você vai aquecer?</label>
+      <div class="grid-2" id="food-grid">
+        <button class="option-btn active" data-food="torta">🥧 Torta</button>
+        <button class="option-btn" data-food="lasanha">🍝 Lasanha</button>
+        <button class="option-btn" data-food="coxinha">🍗 Coxinha / Salgado</button>
+        <button class="option-btn" data-food="quentinha">🍱 Quentinha</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <label class="section-title">2. Recheio principal</label>
+      <select id="filling">
+        <option value="frango_denso">Frango desfiado denso</option>
+        <option value="carne_moida">Carne moída / picadinha</option>
+        <option value="queijo_molho">Queijo / molho cremoso</option>
+        <option value="quentinha">Arroz, feijão e carne</option>
+        <option value="legumes">Legumes / mais úmido</option>
+      </select>
+    </section>
+
+    <section class="card">
+      <label class="section-title">3. Tamanho (cm)</label>
+      <div class="grid-3" id="size-grid">
+        <button class="option-btn" data-size="P">Pequeno</button>
+        <button class="option-btn active" data-size="M">Médio</button>
+        <button class="option-btn" data-size="G">Grande</button>
+      </div>
+      <div class="dims-custom">
+        <div>
+          <span>Largura (a)</span>
+          <input type="number" id="dim-a" value="15" min="2" max="60" />
         </div>
-    </header>
+        <div>
+          <span>Compr. (b)</span>
+          <input type="number" id="dim-b" value="15" min="2" max="60" />
+        </div>
+        <div>
+          <span>Altura (L)</span>
+          <input type="number" id="dim-l" value="4" min="1" max="15" step="0.5" />
+        </div>
+      </div>
+    </section>
 
-    <!-- Conteúdo Principal (Mobile-First) -->
-    <main class="max-w-lg w-full mx-auto px-4 py-5 flex-1 space-y-6 pb-20">
+    <section class="card">
+      <div class="slider-wrap">
+        <div class="slider-header">
+          <span>4. Temperatura inicial</span>
+          <span id="temp-val">4 °C (Geladeira)</span>
+        </div>
+        <input type="range" id="temp-init" min="-18" max="25" value="4" />
+        <div class="slider-labels">
+          <span>-18 °C Congelador</span>
+          <span>4 °C Geladeira</span>
+          <span>25 °C Ambiente</span>
+        </div>
+      </div>
+    </section>
 
-        <!-- Passo 1: Tipo de Comida (Base/Geometria) -->
-        <section class="bg-white rounded-3xl p-5 shadow-sm border border-orange-100">
-            <h2 class="text-lg font-extrabold flex items-center gap-2 mb-3 text-charcoal">
-                <span class="bg-brand text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm font-bold">1</span>
-                O que você vai aquecer?
-            </h2>
-            <div class="grid grid-cols-2 gap-3" id="baseSelector">
-                <button type="button" data-base="massa_trigo" class="base-btn card-active p-4 rounded-2xl border-2 border-gray-200 bg-gray-50 flex flex-col items-center justify-center gap-2 transition active:scale-95 text-center">
-                    <span class="text-3xl" aria-hidden="true">🥧</span>
-                    <span class="font-bold text-base leading-tight">Torta / Empadão</span>
-                    <span class="text-xs text-gray-500">Massa de trigo</span>
-                </button>
-                <button type="button" data-base="molho_queijo" class="base-btn p-4 rounded-2xl border-2 border-gray-200 bg-gray-50 flex flex-col items-center justify-center gap-2 transition active:scale-95 text-center">
-                    <span class="text-3xl" aria-hidden="true">🍝</span>
-                    <span class="font-bold text-base leading-tight">Lasanha / Massa</span>
-                    <span class="text-xs text-gray-500">Molho e queijo</span>
-                </button>
-                <button type="button" data-base="empanado" class="base-btn p-4 rounded-2xl border-2 border-gray-200 bg-gray-50 flex flex-col items-center justify-center gap-2 transition active:scale-95 text-center">
-                    <span class="text-3xl" aria-hidden="true">🥟</span>
-                    <span class="font-bold text-base leading-tight">Salgado / Coxinha</span>
-                    <span class="text-xs text-gray-500">Casca empanada</span>
-                </button>
-                <button type="button" data-base="aberto" class="base-btn p-4 rounded-2xl border-2 border-gray-200 bg-gray-50 flex flex-col items-center justify-center gap-2 transition active:scale-95 text-center">
-                    <span class="text-3xl" aria-hidden="true">🍱</span>
-                    <span class="font-bold text-base leading-tight">Quentinha / Marmita</span>
-                    <span class="text-xs text-gray-500">Aberto sem casca</span>
-                </button>
-            </div>
-        </section>
+    <section class="card">
+      <label class="section-title">5. Aparelho e forma</label>
+      <div class="grid-3" id="app-grid">
+        <button class="option-btn active" data-app="forno">Forno</button>
+        <button class="option-btn" data-app="airfryer">Airfryer</button>
+        <button class="option-btn" data-app="microondas">Micro-ondas</button>
+      </div>
+      <div style="margin-top: 10px;">
+        <select id="vessel">
+          <option value="aluminio">Forma de alumínio</option>
+          <option value="vidro">Forma de vidro / Marinex</option>
+          <option value="nenhum">Sem forma / direto na grade</option>
+        </select>
+      </div>
+    </section>
 
-        <!-- Passo 2: Recheio / Núcleo -->
-        <section class="bg-white rounded-3xl p-5 shadow-sm border border-orange-100">
-            <h2 class="text-lg font-extrabold flex items-center gap-2 mb-3 text-charcoal">
-                <span class="bg-brand text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm font-bold">2</span>
-                Qual o recheio principal?
-            </h2>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5" id="fillingSelector">
-                <button type="button" data-filling="frango_denso" class="filling-btn card-active p-3 rounded-2xl border-2 border-gray-200 bg-gray-50 font-bold text-sm flex items-center gap-2 transition active:scale-95">
-                    <span class="text-xl">🍗</span> Frango denso
-                </button>
-                <button type="button" data-filling="carne_moida" class="filling-btn p-3 rounded-2xl border-2 border-gray-200 bg-gray-50 font-bold text-sm flex items-center gap-2 transition active:scale-95">
-                    <span class="text-xl">🥩</span> Carne moída
-                </button>
-                <button type="button" data-filling="queijo_molho" class="filling-btn p-3 rounded-2xl border-2 border-gray-200 bg-gray-50 font-bold text-sm flex items-center gap-2 transition active:scale-95">
-                    <span class="text-xl">🧀</span> Queijo / Molho
-                </button>
-                <button type="button" data-filling="quentinha" class="filling-btn p-3 rounded-2xl border-2 border-gray-200 bg-gray-50 font-bold text-sm flex items-center gap-2 transition active:scale-95">
-                    <span class="text-xl">🍚</span> Arroz / Feijão
-                </button>
-                <button type="button" data-filling="legumes" class="filling-btn p-3 rounded-2xl border-2 border-gray-200 bg-gray-50 font-bold text-sm flex items-center gap-2 transition active:scale-95 col-span-2 sm:col-span-2">
-                    <span class="text-xl">🥦</span> Legumes / Vegetais
-                </button>
-            </div>
-        </section>
+    <button class="btn-primary" id="btn-calc">Calcular Tempo Ideal</button>
 
-        <!-- Passo 3: Tamanho e Altura -->
-        <section class="bg-white rounded-3xl p-5 shadow-sm border border-orange-100 space-y-4">
-            <h2 class="text-lg font-extrabold flex items-center gap-2 text-charcoal">
-                <span class="bg-brand text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm font-bold">3</span>
-                Tamanho aproximado
-            </h2>
+    <section class="card" id="resultado">
+      <div class="result-big">
+        <div class="time" id="res-time">-- min</div>
+        <div class="temp" id="res-temp">-- °C</div>
+      </div>
 
-            <!-- Botões Rápidos P / M / G -->
-            <div class="grid grid-cols-3 gap-3" id="sizePresets">
-                <button type="button" data-size="P" class="size-btn p-3 rounded-2xl border-2 border-gray-200 bg-gray-50 flex flex-col items-center transition active:scale-95">
-                    <span class="text-lg font-black">P</span>
-                    <span class="text-xs text-gray-500">10×5 cm</span>
-                </button>
-                <button type="button" data-size="M" class="size-btn card-active p-3 rounded-2xl border-2 border-gray-200 bg-gray-50 flex flex-col items-center transition active:scale-95">
-                    <span class="text-lg font-black">M</span>
-                    <span class="text-xs text-gray-500">20×15 cm</span>
-                </button>
-                <button type="button" data-size="G" class="size-btn p-3 rounded-2xl border-2 border-gray-200 bg-gray-50 flex flex-col items-center transition active:scale-95">
-                    <span class="text-lg font-black">G</span>
-                    <span class="text-xs text-gray-500">30×50 cm</span>
-                </button>
-            </div>
+      <div class="phases" id="res-phases"></div>
 
-            <!-- Campos Opcionais a x b -->
-            <div class="grid grid-cols-2 gap-3 pt-1">
-                <div>
-                    <label for="inputA" class="block text-xs font-bold text-gray-600 mb-1">Largura (a) em cm</label>
-                    <input type="number" id="inputA" value="20" min="2" max="100" step="1" class="w-full p-3 rounded-xl border-2 border-gray-200 text-lg font-bold text-center focus:border-brand focus:outline-none">
-                </div>
-                <div>
-                    <label for="inputB" class="block text-xs font-bold text-gray-600 mb-1">Comprimento (b) em cm</label>
-                    <input type="number" id="inputB" value="15" min="2" max="100" step="1" class="w-full p-3 rounded-xl border-2 border-gray-200 text-lg font-bold text-center focus:border-brand focus:outline-none">
-                </div>
-            </div>
+      <div class="timer-box">
+        <div id="timer-display">00:00</div>
+        <div class="grid-2">
+          <button class="option-btn active" id="btn-timer-start">Iniciar Timer</button>
+          <button class="option-btn" id="btn-timer-reset">Zerar</button>
+        </div>
+      </div>
 
-            <!-- Slider de Altura/Espessura -->
-            <div class="pt-2">
-                <div class="flex justify-between items-end mb-2">
-                    <label for="heightSlider" class="text-sm font-bold text-gray-700">Altura / Espessura (L)</label>
-                    <span class="text-2xl font-black text-brand"><span id="heightVal">4.0</span> <span class="text-sm font-bold text-gray-500">cm</span></span>
-                </div>
-                <input type="range" id="heightSlider" min="1" max="12" step="0.5" value="4" class="w-full">
-                <div class="flex justify-between text-xs font-medium text-gray-400 mt-1.5">
-                    <span>Fina (1 cm)</span>
-                    <span>Média (4 cm)</span>
-                    <span>Alta (12 cm)</span>
-                </div>
-            </div>
-        </section>
+      <div class="feedback-box">
+        <p>Como ficou no final? Isso calibra seu aparelho:</p>
+        <div class="grid-3">
+          <button class="fb-btn" data-fb="cold">Gelado no meio</button>
+          <button class="fb-btn good" data-fb="ok">Ficou perfeito!</button>
+          <button class="fb-btn" data-fb="burnt">Passou do ponto</button>
+        </div>
+        <div id="cal-status"></div>
+      </div>
+    </section>
+  </main>
 
-        <!-- Passo 4: Temperatura Inicial -->
-        <section class="bg-white rounded-3xl p-5 shadow-sm border border-orange-100 space-y-3">
-            <div class="flex justify-between items-center">
-                <h2 class="text-lg font-extrabold flex items-center gap-2 text-charcoal">
-                    <span class="bg-brand text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm font-bold">4</span>
-                    De onde saiu?
-                </h2>
-                <div class="bg-orange-50 border border-orange-200 px-3 py-1 rounded-xl text-center">
-                    <span id="tempVal" class="text-xl font-black text-brand">4°C</span>
-                </div>
-            </div>
+  <script>
+    const RECHEIOS = {
+      frango_denso: { rho: 1020, cp: 3200, k: 0.45, w: 0.60 },
+      carne_moida:  { rho: 1050, cp: 3300, k: 0.48, w: 0.62 },
+      queijo_molho: { rho: 1080, cp: 3100, k: 0.42, w: 0.55 },
+      quentinha:    { rho: 980,  cp: 3500, k: 0.50, w: 0.70 },
+      legumes:      { rho: 950,  cp: 3800, k: 0.55, w: 0.85 }
+    };
 
-            <div class="text-center font-bold text-base py-1" id="tempLabel">🧊 Geladeira (fria)</div>
+    const BASES = {
+      torta:     { ec: 0.004, kc: 0.16, T_ideal: 175, T_dourar: 200, dims: { P: [10, 5, 4], M: [15, 15, 4.5], G: [30, 50, 5] } },
+      lasanha:   { ec: 0.002, kc: 0.45, T_ideal: 185, T_dourar: 210, dims: { P: [12, 10, 4], M: [20, 15, 5], G: [30, 40, 6] } },
+      coxinha:   { ec: 0.003, kc: 0.18, T_ideal: 180, T_dourar: 200, dims: { P: [5, 5, 5], M: [7, 7, 7], G: [10, 10, 9] } },
+      quentinha: { ec: 0.000, kc: 1.00, T_ideal: 180, T_dourar: 180, dims: { P: [14, 10, 4], M: [18, 13, 5], G: [22, 16, 6] } }
+    };
 
-            <input type="range" id="tempSlider" min="-18" max="25" step="1" value="4" class="w-full">
+    const APARELHOS = {
+      forno:      { h: 25, offset: 0 },
+      airfryer:   { h: 65, offset: -15 },
+      microondas: { power: 800, eff: 0.6 }
+    };
 
-            <!-- Marcadores visuais -->
-            <div class="flex justify-between text-[11px] font-bold text-gray-500 pt-1">
-                <button type="button" onclick="setTemp(-18)" class="hover:text-blue-600 text-left">
-                    -18°C<br><span class="font-normal">Congelador</span>
-                </button>
-                <button type="button" onclick="setTemp(-5)" class="hover:text-blue-400 text-center">
-                    -5°C<br><span class="font-normal">Semi</span>
-                </button>
-                <button type="button" onclick="setTemp(4)" class="hover:text-amber-500 text-center">
-                    4°C<br><span class="font-normal">Geladeira</span>
-                </button>
-                <button type="button" onclick="setTemp(25)" class="hover:text-red-500 text-right">
-                    25°C<br><span class="font-normal">Ambiente</span>
-                </button>
-            </div>
-        </section>
+    const RECIPIENTES = {
+      aluminio: 1.00,
+      nenhum:   0.92,
+      vidro:    1.18
+    };
 
-        <!-- Passo 5: Aparelho e Recipiente -->
-        <section class="bg-white rounded-3xl p-5 shadow-sm border border-orange-100 space-y-5">
-            <div>
-                <h2 class="text-lg font-extrabold flex items-center gap-2 mb-3 text-charcoal">
-                    <span class="bg-brand text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm font-bold">5</span>
-                    Onde vai aquecer?
-                </h2>
-                <div class="grid grid-cols-3 gap-2.5" id="applianceSelector">
-                    <button type="button" data-appliance="forno" class="appliance-btn card-active p-3 rounded-2xl border-2 border-gray-200 bg-gray-50 flex flex-col items-center gap-1 transition active:scale-95">
-                        <span class="text-2xl">🔥</span>
-                        <span class="font-bold text-sm">Forno</span>
-                    </button>
-                    <button type="button" data-appliance="airfryer" class="appliance-btn p-3 rounded-2xl border-2 border-gray-200 bg-gray-50 flex flex-col items-center gap-1 transition active:scale-95">
-                        <span class="text-2xl">💨</span>
-                        <span class="font-bold text-sm">Airfryer</span>
-                    </button>
-                    <button type="button" data-appliance="microondas" class="appliance-btn p-3 rounded-2xl border-2 border-gray-200 bg-gray-50 flex flex-col items-center gap-1 transition active:scale-95">
-                        <span class="text-2xl">⚡</span>
-                        <span class="font-bold text-sm">Micro-ondas</span>
-                    </button>
-                </div>
-            </div>
+    let state = {
+      food: 'torta',
+      size: 'M',
+      app: 'forno'
+    };
 
-            <!-- Seletor de Potência (exclusivo Micro-ondas) -->
-            <div id="microwavePowerBox" class="hidden bg-amber-50 border border-amber-200 p-4 rounded-2xl">
-                <label class="block text-sm font-bold text-amber-900 mb-2">Potência do Micro-ondas:</label>
-                <div class="grid grid-cols-3 gap-2">
-                    <button type="button" data-power="700" class="power-btn p-2.5 rounded-xl border-2 border-amber-300 bg-white font-bold text-sm transition">700W</button>
-                    <button type="button" data-power="900" class="power-btn card-active p-2.5 rounded-xl border-2 border-amber-300 bg-white font-bold text-sm transition">900W</button>
-                    <button type="button" data-power="1000" class="power-btn p-2.5 rounded-xl border-2 border-amber-300 bg-white font-bold text-sm transition">1000W</button>
-                </div>
-            </div>
+    let timerInterval = null;
+    let remainingSeconds = 0;
 
-            <!-- Seletor de Recipiente (oculto no Micro-ondas) -->
-            <div id="containerBox">
-                <h3 class="text-sm font-bold text-gray-700 mb-2">Qual o recipiente / forma?</h3>
-                <div class="grid grid-cols-3 gap-2.5" id="containerSelector">
-                    <button type="button" data-container="aluminio" class="container-btn card-active p-3 rounded-2xl border-2 border-gray-200 bg-gray-50 font-bold text-xs sm:text-sm text-center transition active:scale-95">
-                        Alumínio / Metal
-                    </button>
-                    <button type="button" data-container="vidro" class="container-btn p-3 rounded-2xl border-2 border-gray-200 bg-gray-50 font-bold text-xs sm:text-sm text-center transition active:scale-95">
-                        Vidro / Marinex
-                    </button>
-                    <button type="button" data-container="nenhum" class="container-btn p-3 rounded-2xl border-2 border-gray-200 bg-gray-50 font-bold text-xs sm:text-sm text-center transition active:scale-95">
-                        Sem forma / Grade
-                    </button>
-                </div>
-            </div>
-        </section>
+    function getCalFactor(app) {
+      const saved = parseFloat(localStorage.getItem(`hiu_cal_${app}`));
+      return isNaN(saved) ? 1.0 : saved;
+    }
 
-        <!-- Botão Principal de Cálculo -->
-        <button type="button" id="calculateBtn" class="w-full bg-gradient-to-r from-brand to-brand-light hover:from-brand-dark hover:to-brand text-white font-black text-xl py-5 px-6 rounded-3xl shadow-xl shadow-brand/30 flex items-center justify-center gap-3 transition transform active:scale-95">
-            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-            </svg>
-            CALCULAR TEMPO IDEAL
-        </button>
+    function setCalFactor(app, val) {
+      const clamped = Math.max(0.6, Math.min(1.6, val));
+      localStorage.setItem(`hiu_cal_${app}`, clamped.toFixed(3));
+      return clamped;
+    }
 
-        <!-- Área de Resultados (Exibida após calcular) -->
-        <section id="resultSection" class="hidden space-y-5 fade-in">
+    function updateCalStatus() {
+      const f = getCalFactor(state.app);
+      document.getElementById('cal-status').textContent =
+        `Calibração atual (${state.app}): ${f.toFixed(2)}x`;
+    }
 
-            <!-- Card Principal: Números Gigantes -->
-            <div class="bg-white rounded-3xl p-6 shadow-md border-2 border-brand">
-                <p class="text-center text-xs font-extrabold uppercase tracking-wider text-brand mb-3">Receita Térmica Calculada</p>
-                
-                <div class="grid grid-cols-2 gap-4 text-center divide-x divide-gray-200">
-                    <div class="pr-2">
-                        <span class="block text-sm font-semibold text-gray-500">Tempo Total</span>
-                        <span id="resTotalTime" class="block text-5xl sm:text-6xl font-black text-charcoal leading-none mt-1">--</span>
-                        <span class="block text-sm font-bold text-gray-600 mt-1">minutos</span>
-                    </div>
-                    <div class="pl-2">
-                        <span class="block text-sm font-semibold text-gray-500" id="resTempLabel">Temperatura</span>
-                        <span id="resMainTemp" class="block text-5xl sm:text-6xl font-black text-brand leading-none mt-1">--</span>
-                        <span class="block text-sm font-bold text-gray-600 mt-1" id="resTempUnit">°C</span>
-                    </div>
-                </div>
+    function updateDims() {
+      const [a, b, l] = BASES[state.food].dims[state.size];
+      document.getElementById('dim-a').value = a;
+      document.getElementById('dim-b').value = b;
+      document.getElementById('dim-l').value = l;
+    }
 
-                <!-- Cards das Fases -->
-                <div id="phasesContainer" class="mt-6 space-y-3">
-                    <!-- Preenchido via JS -->
-                </div>
-            </div>
+    document.querySelectorAll('#food-grid .option-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#food-grid .option-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.food = btn.dataset.food;
+        updateDims();
+      });
+    });
 
-            <!-- Timer Integrado -->
-            <div class="bg-charcoal text-white rounded-3xl p-6 shadow-md text-center space-y-4">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Timer de Cozinha</span>
-                    <span id="timerPhaseBadge" class="text-xs font-bold bg-brand px-3 py-1 rounded-full">Pronto</span>
-                </div>
+    document.querySelectorAll('#size-grid .option-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#size-grid .option-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.size = btn.dataset.size;
+        updateDims();
+      });
+    });
 
-                <div id="timerDisplay" class="text-6xl font-black tracking-wider font-mono py-2">00:00</div>
+    document.querySelectorAll('#app-grid .option-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#app-grid .option-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.app = btn.dataset.app;
+        updateCalStatus();
+      });
+    });
 
-                <!-- Mensagem de alerta da Fase 2 -->
-                <div id="timerAlertBox" class="hidden bg-amberPhase text-charcoal font-extrabold p-3 rounded-2xl text-sm pulse-amber">
-                    ⚠️ Hora da Fase 2! Retire o papel-alumínio para dourar!
-                </div>
+    const tempSlider = document.getElementById('temp-init');
+    const tempVal = document.getElementById('temp-val');
+    tempSlider.addEventListener('input', () => {
+      const t = parseInt(tempSlider.value, 10);
+      let label = 'Ambiente';
+      if (t <= -10) label = 'Congelador';
+      else if (t < 0) label = 'Parcialmente congelado';
+      else if (t <= 10) label = 'Geladeira';
+      tempVal.textContent = `${t} °C (${label})`;
+    });
 
-                <div class="grid grid-cols-3 gap-2.5">
-                    <button type="button" id="timerStartBtn" class="bg-successGreen hover:bg-green-700 text-white font-bold py-3.5 rounded-2xl transition active:scale-95">
-                        Iniciar
-                    </button>
-                    <button type="button" id="timerPauseBtn" class="bg-amberPhase hover:bg-amber-600 text-charcoal font-bold py-3.5 rounded-2xl transition active:scale-95">
-                        Pausar
-                    </button>
-                    <button type="button" id="timerResetBtn" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-3.5 rounded-2xl transition active:scale-95">
-                        Resetar
-                    </button>
-                </div>
-            </div>
+    function calcular() {
+      const base = BASES[state.food];
+      const rec = RECHEIOS[document.getElementById('filling').value];
+      const a = Math.max(0.02, parseFloat(document.getElementById('dim-a').value) / 100);
+      const b = Math.max(0.02, parseFloat(document.getElementById('dim-b').value) / 100);
+      const L = Math.max(0.01, parseFloat(document.getElementById('dim-l').value) / 100);
+      const T0 = parseFloat(tempSlider.value);
+      const fForma = RECIPIENTES[document.getElementById('vessel').value];
+      const fCal = getCalFactor(state.app);
 
-            <!-- Calibração e Feedback do Aparelho -->
-            <div class="bg-white rounded-3xl p-5 shadow-sm border border-orange-100 space-y-3">
-                <div class="flex items-center justify-between">
-                    <h3 class="font-extrabold text-base text-charcoal">Como ficou o resultado?</h3>
-                    <span class="text-xs font-semibold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-lg">
-                        Calibração: <strong id="calValueText">1.00x</strong>
-                    </span>
-                </div>
-                <p class="text-xs text-gray-500">Seu feedback ajusta automaticamente o cálculo para o comportamento real do seu aparelho.</p>
-                
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                    <button type="button" onclick="applyFeedback(1.12, 'Ficou gelado no meio? Ajustamos para dar mais tempo na próxima!')" class="p-3.5 rounded-2xl border-2 border-blue-200 bg-blue-50 text-blue-800 font-bold text-sm transition active:scale-95">
-                        ❄️ Ficou gelado no meio
-                    </button>
-                    <button type="button" onclick="applyFeedback(1.00, 'Que ótimo! Calibração mantida no ponto certo.')" class="p-3.5 rounded-2xl border-2 border-green-300 bg-green-50 text-successGreen font-bold text-sm transition active:scale-95">
-                        ✅ Ficou perfeito!
-                    </button>
-                    <button type="button" onclick="applyFeedback(0.90, 'Entendido! Reduzimos o tempo estimado para não queimar.')" class="p-3.5 rounded-2xl border-2 border-red-200 bg-red-50 text-brand font-bold text-sm transition active:scale-95">
-                        🔥 Queimou / Passou
-                    </button>
-                </div>
-                <div id="feedbackMsg" class="hidden text-center text-sm font-bold text-successGreen bg-green-50 p-2.5 rounded-xl"></div>
-            </div>
+      const T_alvo = 74;
+      const Lf = 334000;
+      let totalMin = 0;
+      let phasesHtml = '';
+      let tempText = '';
 
-            <!-- Detalhe Técnico Expansível -->
-            <details class="bg-white rounded-2xl p-4 shadow-sm border border-gray-200 group">
-                <summary class="font-bold text-sm text-gray-700 cursor-pointer flex items-center justify-between list-none">
-                    <span>🔬 Ver física por trás do cálculo</span>
-                    <span class="text-gray-400 group-open:rotate-180 transition-transform">▼</span>
-                </summary>
-                <div id="physicsDetails" class="mt-3 pt-3 border-t border-gray-100 text-xs text-gray-600 space-y-1.5 font-mono">
-                    <!-- Preenchido via JS -->
-                </div>
-            </details>
+      if (state.app === 'microondas') {
+        const vol = a * b * L;
+        const massa = Math.max(0.08, vol * rec.rho * 0.75);
+        const mw = APARELHOS.microondas;
+        let energia = massa * rec.cp * (T_alvo - T0);
+        if (T0 < 0) energia += massa * rec.w * Lf;
+        const tSeg = (energia / (mw.power * mw.eff)) * fCal;
+        totalMin = Math.max(1, Math.round(tSeg / 60));
+        tempText = 'Potência Média-Alta (Micro-ondas)';
+        phasesHtml = `<div class="phase-box">Aqueça por <strong>${totalMin} min</strong>. Se for maior que 3 min, pause na metade e gire o prato.</div>`;
+      } else {
+        const ap = APARELHOS[state.app];
+        const T_forno = base.T_ideal + ap.offset;
+        const T_dourar = base.T_dourar + ap.offset;
+        const alpha = rec.k / (rec.rho * rec.cp);
 
-        </section>
+        const L_ef = Math.pow(
+          1 / Math.pow(L / 2, 2) + 1 / Math.pow(a / 2, 2) + 1 / Math.pow(b / 2, 2),
+          -0.5
+        );
 
-    </main>
-
-    <!-- Rodapé Discreto -->
-    <footer class="text-center py-6 px-4 text-xs text-gray-400">
-        <p class="font-semibold text-gray-500">Heat It Up! — Protótipo PWA</p>
-        <p class="mt-1">Dica: adicione esta página à tela inicial do seu celular para usar como aplicativo.</p>
-    </footer>
-
-    <!-- Motor Físico e Lógica da Interface -->
-    <script>
-        // ============================================================
-        // 1. BANCO DE DADOS TERMOFÍSICO (Constantes de Engenharia)
-        // ============================================================
-        const FILLING_PROFILES = {
-            frango_denso: { label: 'Frango denso', rho: 1020, cp: 3200, k: 0.45, w: 0.60 },
-            carne_moida:  { label: 'Carne moída',  rho: 1050, cp: 3300, k: 0.48, w: 0.62 },
-            queijo_molho: { label: 'Queijo / Molho', rho: 1080, cp: 3100, k: 0.42, w: 0.55 },
-            quentinha:    { label: 'Arroz / Feijão', rho: 980,  cp: 3500, k: 0.50, w: 0.70 },
-            legumes:      { label: 'Legumes',      rho: 950,  cp: 3800, k: 0.55, w: 0.85 }
-        };
-
-        const BASE_PROFILES = {
-            massa_trigo:  { label: 'Torta / Empadão',  ec: 0.004, kc: 0.16, T_forno_ideal: 175, T_dourar: 200 },
-            empanado:     { label: 'Salgado / Coxinha', ec: 0.003, kc: 0.18, T_forno_ideal: 180, T_dourar: 200 },
-            molho_queijo: { label: 'Lasanha / Massa',  ec: 0.002, kc: 0.45, T_forno_ideal: 185, T_dourar: 210 },
-            aberto:       { label: 'Quentinha / Marmita', ec: 0.000, kc: 1.00, T_forno_ideal: 180, T_dourar: 180 }
-        };
-
-        const APPLIANCES = {
-            forno:    { label: 'Forno',    h: 25, delta_T_offset: 0 },
-            airfryer: { label: 'Airfryer', h: 65, delta_T_offset: -15 },
-            microondas: { label: 'Micro-ondas', h: 0, delta_T_offset: 0 }
-        };
-
-        const CONTAINERS = {
-            aluminio: { label: 'Alumínio', f_forma: 1.00 },
-            vidro:    { label: 'Vidro / Marinex', f_forma: 1.18 },
-            nenhum:   { label: 'Sem forma', f_forma: 0.92 }
-        };
-
-        const SIZE_PRESETS = {
-            P: { a: 10, b: 5,  L: 3.5 },
-            M: { a: 20, b: 15, L: 4.0 },
-            G: { a: 30, b: 50, L: 5.0 }
-        };
-
-        // ============================================================
-        // 2. ESTADO DO APLICATIVO
-        // ============================================================
-        let state = {
-            base: 'massa_trigo',
-            filling: 'frango_denso',
-            a_cm: 20,
-            b_cm: 15,
-            L_cm: 4.0,
-            T0: 4,
-            appliance: 'forno',
-            container: 'aluminio',
-            powerW: 900
-        };
-
-        // Estado do Timer
-        let timerInterval = null;
-        let timerRemainingSec = 0;
-        let timerTotalSec = 0;
-        let phase2TriggerSec = 0; // segundo restante onde começa a fase 2
-        let phase2AlertTriggered = false;
-        let isMicrowaveLast = false;
-
-        // ============================================================
-        // 3. CALIBRAÇÃO (localStorage por aparelho)
-        // ============================================================
-        function getCalibrationKey(appliance) {
-            return `heat_it_up_cal_${appliance}`;
+        let tDegelo = 0;
+        if (T0 < 0) {
+          tDegelo = (rec.rho * rec.w * Lf * L_ef * L_ef) / (2 * rec.k * T_forno);
         }
 
-        function getFCal(appliance = state.appliance) {
-            try {
-                const stored = localStorage.getItem(getCalibrationKey(appliance));
-                const val = parseFloat(stored);
-                return isNaN(val) || val <= 0.3 || val >= 3.0 ? 1.0 : val;
-            } catch (e) {
-                return 1.0;
-            }
+        const Ti = Math.max(T0, 0);
+        const theta = Math.max(0.05, (T_forno - T_alvo) / (T_forno - Ti));
+        const tAq = -(L_ef * L_ef) / (alpha * (Math.PI * Math.PI / 4)) * Math.log(theta);
+
+        const R_ext = (1 / ap.h) + (base.ec / base.kc);
+        const fBi = 1 + (rec.k * R_ext) / L_ef;
+
+        const tTotalSeg = (tDegelo + tAq) * fBi * fForma * fCal;
+        totalMin = Math.max(3, Math.round(tTotalSeg / 60));
+        tempText = `${T_forno} °C (${state.app === 'airfryer' ? 'Airfryer' : 'Forno pré-aquecido'})`;
+
+        if (totalMin > 12) {
+          const p1 = Math.round(totalMin * 0.72);
+          const p2 = totalMin - p1;
+          phasesHtml = `
+            <div class="phase-box"><strong>Fase 1 (Coberto com alumínio):</strong> ${p1} min a <strong>${T_forno} °C</strong></div>
+            <div class="phase-box phase-2"><strong>Fase 2 (Descoberto p/ dourar):</strong> ${p2} min a <strong>${T_dourar} °C</strong></div>
+          `;
+        } else {
+          phasesHtml = `<div class="phase-box"><strong>Fase única:</strong> ${totalMin} min a <strong>${T_forno} °C</strong></div>`;
         }
+      }
 
-        function setFCal(value, appliance = state.appliance) {
-            const clamped = Math.max(0.5, Math.min(2.0, value));
-            try {
-                localStorage.setItem(getCalibrationKey(appliance), clamped.toFixed(3));
-            } catch (e) {
-                // ignora erro se localStorage estiver bloqueado
-            }
-            updateCalibrationUI();
+      document.getElementById('res-time').textContent = `${totalMin} min`;
+      document.getElementById('res-temp').textContent = tempText;
+      document.getElementById('res-phases').innerHTML = phasesHtml;
+      document.getElementById('resultado').style.display = 'block';
+
+      clearInterval(timerInterval);
+      timerInterval = null;
+      remainingSeconds = totalMin * 60;
+      renderTimer();
+      updateCalStatus();
+
+      document.getElementById('resultado').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function renderTimer() {
+      const m = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+      const s = String(remainingSeconds % 60).padStart(2, '0');
+      document.getElementById('timer-display').textContent = `${m}:${s}`;
+    }
+
+    document.getElementById('btn-calc').addEventListener('click', calcular);
+
+    document.getElementById('btn-timer-start').addEventListener('click', (e) => {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        e.target.textContent = 'Continuar';
+        return;
+      }
+      e.target.textContent = 'Pausar';
+      timerInterval = setInterval(() => {
+        if (remainingSeconds <= 0) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          e.target.textContent = 'Finalizado!';
+          if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+          return;
         }
+        remainingSeconds--;
+        renderTimer();
+      }, 1000);
+    });
 
-        function updateCalibrationUI() {
-            const fcal = getFCal();
-            const appLabel = APPLIANCES[state.appliance].label;
-            document.getElementById('headerCalBadge').innerHTML = `${appLabel}: <span id="headerCalVal">${fcal.toFixed(2)}</span>x`;
-            const calValText = document.getElementById('calValueText');
-            if (calValText) calValText.textContent = `${fcal.toFixed(2)}x`;
-        }
+    document.getElementById('btn-timer-reset').addEventListener('click', () => {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      const mins = parseInt(document.getElementById('res-time').textContent, 10) || 0;
+      remainingSeconds = mins * 60;
+      renderTimer();
+      document.getElementById('btn-timer-start').textContent = 'Iniciar Timer';
+    });
 
-        // ============================================================
-        // 4. EVENTOS DA INTERFACE
-        // ============================================================
-        function bindGroupSelector(selector, attr, stateKey, callback) {
-            document.querySelectorAll(selector).forEach(btn => {
-                btn.addEventListener('click', () => {
-                    document.querySelectorAll(selector).forEach(b => b.classList.remove('card-active'));
-                    btn.classList.add('card-active');
-                    state[stateKey] = btn.getAttribute(attr);
-                    if (callback) callback(state[stateKey]);
-                });
-            });
-        }
+    document.querySelectorAll('.fb-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const fb = btn.dataset.fb;
+        let f = getCalFactor(state.app);
+        if (fb === 'cold') f = setCalFactor(state.app, f * 1.12);
+        else if (fb === 'burnt') f = setCalFactor(state.app, f * 0.90);
+        updateCalStatus();
+        calcular();
+      });
+    });
 
-        bindGroupSelector('.base-btn', 'data-base', 'base');
-        bindGroupSelector('.filling-btn', 'data-filling', 'filling');
-        bindGroupSelector('.container-btn', 'data-container', 'container');
-        bindGroupSelector('.power-btn', 'data-power', 'powerW', (val) => {
-            state.powerW = parseInt(val, 10);
-        });
+    updateDims();
 
-        bindGroupSelector('.appliance-btn', 'data-appliance', 'appliance', (app) => {
-            const mwBox = document.getElementById('microwavePowerBox');
-            const contBox = document.getElementById('containerBox');
-            if (app === 'microondas') {
-                mwBox.classList.remove('hidden');
-                contBox.classList.add('hidden');
-            } else {
-                mwBox.classList.add('hidden');
-                contBox.classList.remove('hidden');
-            }
-            updateCalibrationUI();
-        });
-
-        // Presets P / M / G
-        document.querySelectorAll('.size-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('card-active'));
-                btn.classList.add('card-active');
-                const p = SIZE_PRESETS[btn.getAttribute('data-size')];
-                state.a_cm = p.a;
-                state.b_cm = p.b;
-                state.L_cm = p.L;
-                document.getElementById('inputA').value = p.a;
-                document.getElementById('inputB').value = p.b;
-                document.getElementById('heightSlider').value = p.L;
-                document.getElementById('heightVal').textContent = p.L.toFixed(1);
-            });
-        });
-
-        // Inputs a x b manuais
-        document.getElementById('inputA').addEventListener('input', (e) => {
-            const v = parseFloat(e.target.value);
-            if (v > 0) state.a_cm = v;
-            document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('card-active'));
-        });
-        document.getElementById('inputB').addEventListener('input', (e) => {
-            const v = parseFloat(e.target.value);
-            if (v > 0) state.b_cm = v;
-            document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('card-active'));
-        });
-
-        // Slider de Altura
-        document.getElementById('heightSlider').addEventListener('input', (e) => {
-            state.L_cm = parseFloat(e.target.value);
-            document.getElementById('heightVal').textContent = state.L_cm.toFixed(1);
-        });
-
-        // Slider de Temperatura Inicial
-        function updateTempUI(t) {
-            state.T0 = t;
-            document.getElementById('tempSlider').value = t;
-            document.getElementById('tempVal').textContent = `${t}°C`;
-            const label = document.getElementById('tempLabel');
-            if (t <= -12) {
-                label.textContent = '🧊 Congelador (pedra de gelo)';
-                label.className = 'text-center font-bold text-base py-1 text-blue-700';
-            } else if (t < 0) {
-                label.textContent = '❄️ Semi-congelado (casca macia)';
-                label.className = 'text-center font-bold text-base py-1 text-blue-500';
-            } else if (t <= 10) {
-                label.textContent = '🥶 Geladeira (fria)';
-                label.className = 'text-center font-bold text-base py-1 text-sky-600';
-            } else {
-                label.textContent = '🌡️ Temperatura ambiente';
-                label.className = 'text-center font-bold text-base py-1 text-orange-600';
-            }
-        }
-
-        function setTemp(t) {
-            updateTempUI(t);
-        }
-
-        document.getElementById('tempSlider').addEventListener('input', (e) => {
-            updateTempUI(parseInt(e.target.value, 10));
-        });
-
-        // ============================================================
-        // 5. MOTOR FÍSICO DE TRANSFERÊNCIA DE CALOR
-        // ============================================================
-        function calculateHeating() {
-            const a = Math.max(0.02, state.a_cm / 100);
-            const b = Math.max(0.02, state.b_cm / 100);
-            const L = Math.max(0.01, state.L_cm / 100);
-            const T0 = state.T0;
-            const T_alvo = 74;
-            const L_f = 334000; // Calor latente de fusão da água (J/kg)
-
-            const fill = FILLING_PROFILES[state.filling];
-            const base = BASE_PROFILES[state.base];
-            const app  = APPLIANCES[state.appliance];
-            const cont = CONTAINERS[state.container];
-            const F_cal = getFCal();
-
-            const resultSection = document.getElementById('resultSection');
-            const phasesContainer = document.getElementById('phasesContainer');
-            const physicsDetails = document.getElementById('physicsDetails');
-            document.getElementById('feedbackMsg').classList.add('hidden');
-
-            let totalMin = 0;
-
-            if (state.appliance === 'microondas') {
-                isMicrowaveLast = true;
-                const V = a * b * L;
-                const m = fill.rho * V * 0.85; // fator de preenchimento aproximado
-                const Q = m * ((T0 < 0 ? fill.w * L_f : 0) + fill.cp * (T_alvo - T0));
-                const t_total_seg = Math.max(20, (Q / (0.6 * state.powerW)) * F_cal);
-                totalMin = Math.max(1, Math.round((t_total_seg / 60) * 10) / 10);
-                const totalSecRounded = Math.round(t_total_seg);
-
-                document.getElementById('resTotalTime').textContent = totalMin < 10 ? totalMin.toFixed(1).replace('.', ',') : Math.round(totalMin);
-                document.getElementById('resTempLabel').textContent = 'Potência';
-                document.getElementById('resMainTemp').textContent = state.powerW;
-                document.getElementById('resTempUnit').textContent = 'Watts (Alta)';
-
-                const halfMin = Math.max(0.5, (totalSecRounded / 2 / 60)).toFixed(1).replace('.', ',');
-                phasesContainer.innerHTML = `
-                    <div class="bg-amber-50 border-2 border-amberPhase rounded-2xl p-4 flex items-start gap-3">
-                        <span class="text-2xl">🔄</span>
-                        <div>
-                            <h4 class="font-extrabold text-amber-900">Regra do Micro-ondas</h4>
-                            <p class="text-sm text-amber-800 mt-0.5">
-                                Pause na metade (<strong>${halfMin} min</strong>) para girar ou mexer o alimento. Isso evita bordas fervendo e meio gelado!
-                            </p>
-                        </div>
-                    </div>
-                `;
-
-                physicsDetails.innerHTML = `
-                    <div><strong>Modo:</strong> Aquecimento dielétrico (Micro-ondas)</div>
-                    <div><strong>Volume (V):</strong> ${(V * 1e6).toFixed(0)} cm³</div>
-                    <div><strong>Massa est. (m):</strong> ${(m * 1000).toFixed(0)} g (preenchimento 85%)</div>
-                    <div><strong>Energia req. (Q):</strong> ${(Q / 1000).toFixed(1)} kJ</div>
-                    <div><strong>Eficiência η:</strong> 60% sobre ${state.powerW} W</div>
-                    <div><strong>F_cal (calibração):</strong> ${F_cal.toFixed(2)}x</div>
-                `;
-
-                setupTimer(totalSecRounded, Math.round(totalSecRounded / 2));
-
-            } else {
-                isMicrowaveLast = false;
-                const { rho, cp, k, w } = fill;
-                const { ec, kc, T_forno_ideal, T_dourar } = base;
-                const { h, delta_T_offset } = app;
-                const { f_forma } = cont;
-
-                const alpha = k / (rho * cp);
-                const L_ef = Math.pow(
-                    (1 / Math.pow(L / 2, 2)) +
-                    (1 / Math.pow(a / 2, 2)) +
-                    (1 / Math.pow(b / 2, 2)),
-                    -0.5
-                );
-                const T_forno = T_forno_ideal + delta_T_offset;
-                const t_degelo = T0 < 0 ? (rho * w * L_f * Math.pow(L_ef, 2)) / (2 * k * T_forno) : 0;
-                const T_i = Math.max(T0, 0);
-                const theta = (T_forno - T_alvo) / (T_forno - T_i);
-                const t_aq = -(Math.pow(L_ef, 2) / (alpha * Math.pow(Math.PI, 2) / 4)) * Math.log(theta);
-
-                const R_ext = (1 / h) + (ec / kc);
-                const f_Bi = 1 + (k * R_ext) / L_ef;
-                const t_total_seg = Math.max(120, (t_degelo + t_aq) * f_Bi * f_forma * F_cal);
-                const t_total_min = Math.round(t_total_seg / 60);
-
-                document.getElementById('resTotalTime').textContent = t_total_min;
-                document.getElementById('resTempLabel').textContent = 'Temperatura';
-                document.getElementById('resMainTemp').textContent = `${T_forno}`;
-                document.getElementById('resTempUnit').textContent = `°C (${app.label})`;
-
-                let phase2Sec = 0;
-                if (t_total_min > 12) {
-                    const p1Min = Math.round(t_total_min * 0.75);
-                    const p2Min = Math.max(1, t_total_min - p1Min);
-                    const T_fase2 = T_dourar + delta_T_offset;
-                    phase2Sec = p2Min * 60;
-
-                    phasesContainer.innerHTML = `
-                        <div class="bg-amber-50 border-2 border-amberPhase rounded-2xl p-4 flex items-start gap-3">
-                            <span class="text-2xl">🛡️</span>
-                            <div>
-                                <div class="flex items-center gap-2">
-                                    <span class="bg-amberPhase text-charcoal text-xs font-black px-2 py-0.5 rounded-full">FASE 1</span>
-                                    <h4 class="font-extrabold text-amber-950">${p1Min} min a ${T_forno}°C</h4>
-                                </div>
-                                <p class="text-sm text-amber-900 mt-1">
-                                    <strong>Coberto com papel-alumínio</strong> para aquecer o interior sem queimar a superfície.
-                                </p>
-                            </div>
-                        </div>
-                        <div class="bg-red-50 border-2 border-brand rounded-2xl p-4 flex items-start gap-3">
-                            <span class="text-2xl">🔥</span>
-                            <div>
-                                <div class="flex items-center gap-2">
-                                    <span class="bg-brand text-white text-xs font-black px-2 py-0.5 rounded-full">FASE 2</span>
-                                    <h4 class="font-extrabold text-red-950">${p2Min} min a ${T_fase2}°C</h4>
-                                </div>
-                                <p class="text-sm text-red-900 mt-1">
-                                    <strong>Descoberto</strong> para secar a superfície e dourar / deixar crocante.
-                                </p>
-                            </div>
-                        </div>
-                    `;
-                } else {
-                    phasesContainer.innerHTML = `
-                        <div class="bg-red-50 border-2 border-brand rounded-2xl p-4 flex items-start gap-3">
-                            <span class="text-2xl">🔥</span>
-                            <div>
-                                <span class="bg-brand text-white text-xs font-black px-2 py-0.5 rounded-full">FASE ÚNICA</span>
-                                <h4 class="font-extrabold text-red-950 mt-1">${t_total_min} min a ${T_forno}°C</h4>
-                                <p class="text-sm text-red-900 mt-0.5">
-                                    Como o tempo é curto, pode aquecer descoberto diretamente no ponto ideal.
-                                </p>
-                            </div>
-                        </div>
-                    `;
-                }
-
-                physicsDetails.innerHTML = `
-                    <div><strong>α (Difusividade):</strong> ${alpha.toExponential(2)} m²/s</div>
-                    <div><strong>L_ef (Comp. caract.):</strong> ${(L_ef * 100).toFixed(2)} cm</div>
-                    <div><strong>t_degelo (Fase gelo):</strong> ${(t_degelo / 60).toFixed(1)} min</div>
-                    <div><strong>t_aq (Difusão núcleo):</strong> ${(t_aq / 60).toFixed(1)} min</div>
-                    <div><strong>R_ext (Conv. + casca):</strong> ${R_ext.toFixed(4)} m²·K/W</div>
-                    <div><strong>f_Bi (Fator Biot):</strong> ${f_Bi.toFixed(2)}</div>
-                    <div><strong>f_forma (${cont.label}):</strong> ${f_forma.toFixed(2)}</div>
-                    <div><strong>F_cal (${app.label}):</strong> ${F_cal.toFixed(2)}x</div>
-                `;
-
-                setupTimer(t_total_min * 60, phase2Sec);
-            }
-
-            updateCalibrationUI();
-            resultSection.classList.remove('hidden');
-            resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-
-        document.getElementById('calculateBtn').addEventListener('click', calculateHeating);
-
-        // ============================================================
-        // 6. FEEDBACK E CALIBRAÇÃO
-        // ============================================================
-        function applyFeedback(multiplier, message) {
-            const current = getFCal();
-            if (multiplier !== 1.0) {
-                setFCal(current * multiplier);
-            }
-            const msgBox = document.getElementById('feedbackMsg');
-            msgBox.textContent = message;
-            msgBox.classList.remove('hidden');
-        }
-
-        // ============================================================
-        // 7. TIMER INTEGRADO + ALERTA SONORO (Tone.js)
-        // ============================================================
-        function formatTime(sec) {
-            const m = Math.floor(sec / 60);
-            const s = sec % 60;
-            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-        }
-
-        function playAlertSound(isDone = false) {
-            try {
-                if (typeof Tone !== 'undefined') {
-                    const synth = new Tone.Synth().toDestination();
-                    const now = Tone.now();
-                    if (isDone) {
-                        synth.triggerAttackRelease('C5', '0.15', now);
-                        synth.triggerAttackRelease('E5', '0.15', now + 0.2);
-                        synth.triggerAttackRelease('G5', '0.3', now + 0.4);
-                    } else {
-                        synth.triggerAttackRelease('A4', '0.2', now);
-                        synth.triggerAttackRelease('A4', '0.2', now + 0.3);
-                    }
-                }
-            } catch (e) {
-                // ignora bloqueios de áudio do navegador
-            }
-        }
-
-        function setupTimer(totalSec, p2SecRemaining) {
-            pauseTimer();
-            timerTotalSec = totalSec;
-            timerRemainingSec = totalSec;
-            phase2TriggerSec = p2SecRemaining;
-            phase2AlertTriggered = false;
-            document.getElementById('timerDisplay').textContent = formatTime(timerRemainingSec);
-            document.getElementById('timerPhaseBadge').textContent = p2SecRemaining > 0 ? (isMicrowaveLast ? 'Parte 1' : 'Fase 1 (Coberto)') : 'Fase Única';
-            document.getElementById('timerPhaseBadge').className = 'text-xs font-bold bg-amberPhase text-charcoal px-3 py-1 rounded-full';
-            document.getElementById('timerAlertBox').classList.add('hidden');
-        }
-
-        function startTimer() {
-            if (timerInterval || timerRemainingSec <= 0) return;
-            try { if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') Tone.start(); } catch(e){}
-
-            timerInterval = setInterval(() => {
-                timerRemainingSec--;
-                document.getElementById('timerDisplay').textContent = formatTime(timerRemainingSec);
-
-                // Alerta de troca de fase
-                if (phase2TriggerSec > 0 && timerRemainingSec === phase2TriggerSec && !phase2AlertTriggered) {
-                    phase2AlertTriggered = true;
-                    const alertBox = document.getElementById('timerAlertBox');
-                    alertBox.textContent = isMicrowaveLast
-                        ? '🔄 Metade do tempo! Pause e gire/mexa a comida!'
-                        : '⚠️ Hora da Fase 2! Retire o papel-alumínio para dourar!';
-                    alertBox.classList.remove('hidden');
-                    document.getElementById('timerPhaseBadge').textContent = isMicrowaveLast ? 'Parte 2 (Girar)' : 'Fase 2 (Dourar)';
-                    document.getElementById('timerPhaseBadge').className = 'text-xs font-bold bg-brand text-white px-3 py-1 rounded-full';
-                    playAlertSound(false);
-                }
-
-                // Conclusão do timer
-                if (timerRemainingSec <= 0) {
-                    pauseTimer();
-                    document.getElementById('timerDisplay').textContent = '00:00';
-                    document.getElementById('timerPhaseBadge').textContent = 'PRONTO!';
-                    document.getElementById('timerPhaseBadge').className = 'text-xs font-bold bg-successGreen text-white px-3 py-1 rounded-full';
-                    const alertBox = document.getElementById('timerAlertBox');
-                    alertBox.textContent = '✅ Tempo concluído! Sua comida está no ponto ideal.';
-                    alertBox.className = 'bg-successGreen text-white font-extrabold p-3 rounded-2xl text-sm';
-                    alertBox.classList.remove('hidden');
-                    playAlertSound(true);
-                }
-            }, 1000);
-        }
-
-        function pauseTimer() {
-            if (timerInterval) {
-                clearInterval(timerInterval);
-                timerInterval = null;
-            }
-        }
-
-        function resetTimer() {
-            setupTimer(timerTotalSec, phase2TriggerSec);
-        }
-
-        document.getElementById('timerStartBtn').addEventListener('click', startTimer);
-        document.getElementById('timerPauseBtn').addEventListener('click', pauseTimer);
-        document.getElementById('timerResetBtn').addEventListener('click', resetTimer);
-
-        // Inicialização
-        updateCalibrationUI();
-        updateTempUI(4);
-
-        <script>
-  	if ('serviceWorker' in navigator) {
-   	 window.addEventListener('load', () => {
-     	 navigator.serviceWorker.register('./sw.js');
-    	});
-  	}
-</script>
-    </script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js');
+      });
+    }
+  </script>
 </body>
 </html>
